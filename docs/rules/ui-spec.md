@@ -14,7 +14,7 @@ Feeds Hub 是移动优先的信息流。卡片只展示文本信息；`cover` �
 - 列表页和详情页使用同一个 `FeedCard` 组件。
 - 列表只显示 title 和有信息量的 summary；summary 为空或雷同时不显示。
 - 详情在同一 card shell 内展示完整正文。
-- 主题 tag 使用共享 topic CSS 变量：
+- 主题 tag 使用共享 topic CSS 变量（其底层绑定 Semantic Design Tokens）：
   - `--topic-accent`
   - `--topic-bg`
   - `--topic-border`
@@ -43,6 +43,13 @@ Feeds Hub 是移动优先的信息流。卡片只展示文本信息；`cover` �
 - 世界杯: 蓝。
 - 避免大面积紫色和单一色相。
 
+## UI 组件治理与边界
+
+- **通用组件边界**: 交互控件与反馈状态必须使用 `src/components/ui/` 项目自有组件（`Button.astro`, `FeedbackState.astro`）。
+- **业务职责**: 页面（`src/pages/**`）和 Feature 列表（`src/components/FeedList.astro`）只负责业务组合、数据调度与状态流转；禁止手写原生 `<button>` 或散落控件样式。
+- **样式隔离**: 业务代码只允许提供外部布局 class（如间距、定位），禁止覆盖通用 UI 组件内部的颜色、圆角、焦点环、高度及内边距。
+- **Token 消费**: 业务与组件样式必须通过 CSS 自定义属性引用 Semantic Token，严禁硬编码十六进制、rgb/hsl 颜色。
+
 ## 检查
 
 - 首页、分类页、详情页 tag 色彩一致。
@@ -67,7 +74,7 @@ Feeds Hub 是移动优先的信息流。卡片只展示文本信息；`cover` �
   内容、分页 JSON 字段/URL、导航、详情页或数据规则。
 - 运行证据不写入本规范；浏览器检查、截图和验证结果由交付记录持有，不能反向成为
   UI 合同的权威来源。
-- 共享系统变更：首次建立根 `DESIGN.md`，把已接受的站点视觉语义登记为唯一共享
+- 共享系统变更：根 `DESIGN.md` 与 `design-system/tokens/` 把已接受的站点视觉语义登记为唯一共享
   authority；不改变 `--topic-*` 分类配色，不新增图片、依赖或平行 token 系统。
 
 ### 状态合同
@@ -78,10 +85,10 @@ Feeds Hub 是移动优先的信息流。卡片只展示文本信息；`cover` �
 | 状态 | 列表内容 | 列表末尾反馈 | 允许的下一步 |
 | --- | --- | --- | --- |
 | `loading` | 保留全部已加载卡片；同一请求不可重复追加 | 不显示错误或“没有更多了” | 等待当前请求完成 |
-| `failure` | 保留失败前的全部卡片，不回滚已成功内容 | 在最后一张卡片之后显示精确文案 `加载失败，请重试。`，并显示原生按钮 `重试` | 键盘或指针触发重试 |
+| `failure` | 保留失败前的全部卡片，不回滚已成功内容 | 在最后一张卡片之后通过 `FeedbackState` 显示精确文案 `加载失败，请重试。`，并嵌入项目自有 `Button`（`重试`） | 键盘或指针触发重试 |
 | `retry-success` | 仅追加本次成功响应的新卡片，不重复旧卡片 | 立即清除错误反馈；若响应仍有下一页，恢复分页触发；若响应表示结束，转为 `end` | 继续滚动或结束 |
 | `retry-failure` | 保留重试前的全部卡片 | 继续显示同一错误文案和 `重试`；不得显示“没有更多了” | 再次重试 |
-| `end` | 保留全部已成功加载卡片 | 仅在成功响应确认没有更多内容时显示 `没有更多了` | 无分页恢复动作 |
+| `end` | 保留全部已成功加载卡片 | 仅在成功响应确认没有更多内容时通过 `FeedbackState` 显示 `没有更多了` | 无分页恢复动作 |
 
 错误反馈和 `没有更多了` 是互斥状态：`failure`/`retry-failure` 时结束文案必须
 隐藏；`end` 时错误文案和 `重试` 按钮必须隐藏。失败后重试使用同一下一页请求位置，
@@ -93,10 +100,13 @@ Feeds Hub 是移动优先的信息流。卡片只展示文本信息；`cover` �
   外边距，列表/局部反馈继续拥有自己的内部节奏。
 - 在 390px 宽移动端，错误文案和 `重试` 控件必须留在内容边界内，可自然换行或
   收缩，不产生水平滚动、裁切、重叠或遮挡；桌面端同样保持列表末尾对齐。
-- `重试` 必须是可聚焦的原生按钮，Tab 可到达，Enter/Space 可触发；按钮在
+- `加载更多` 继续保持 selected baseline 的水平居中；Feature 层只能通过外部布局
+  容器控制位置和外边距，不能向 `Button` 根节点注入内部 display、尺寸、边框、
+  圆角、颜色、padding 或 focus 样式。
+- `重试` 必须使用 `src/components/ui/Button.astro`，原生 `<button>` 实现，Tab 可到达，Enter/Space 可触发；按钮在
   `:focus-visible` 下必须有清晰可见且不只依赖颜色的焦点指示。重试失败后
   焦点不能被移到隐藏的结束文案或不可见节点。
-- 错误文案和按钮应以语义化反馈暴露给辅助技术；不得只用颜色或图标表达失败。
+- 错误文案和按钮以 `FeedbackState.astro`（`role="alert"`）暴露给辅助技术；不得只用颜色表达失败。
 
 ### Viewport × state 验收矩阵
 
@@ -116,4 +126,4 @@ Feeds Hub 是移动优先的信息流。卡片只展示文本信息；`cover` �
 | `PAGINATION-UI-01` | loading、failure、retry 期间保留已加载内容和顺序 | `FeedList` 局部状态 | 两个 viewport 的 loading/failure/retry-success/retry-failure/end 状态，检查卡片数量/顺序 |
 | `PAGINATION-UI-02` | failure/retry-failure 只显示错误文案与 `重试`，与 `没有更多了` 互斥 | `FeedList` 列表末尾反馈 | 状态切换与可见性断言 |
 | `PAGINATION-UI-03` | retry-success 清除错误并按响应继续/结束；retry-failure 保持可重试 | `FeedList` 局部状态 | 同一页重试，不重复追加 |
-| `PAGINATION-UI-04` | 390px 不溢出；按钮键盘可达且有可见 focus | 列表末尾局部布局/交互 | 390px + 桌面键盘与滚动检查 |
+| `PAGINATION-UI-04` | 390px 不溢出；按钮键盘可达且有可见 focus；`加载更多` 与基线保持水平居中 | 列表末尾局部布局/交互 | 390px + 桌面键盘、滚动和按钮包围盒中心线检查 |

@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "component": {
+    "button": {
+      "primary": {
+        "bg": "{semantic.color.bg-gradient-white}",
+        "bg-hover": "{semantic.color.surface-hover}",
+        "text": "{semantic.color.primary-strong}",
+        "border": "{semantic.color.border-primary}",
+        "border-hover": "{semantic.color.border-primary-hover}"
+      },
+      "danger": {
+        "bg": "{semantic.color.bg-gradient-white}",
+        "bg-hover": "{semantic.color.surface-hover}",
+        "text": "{semantic.color.error-strong}",
+        "border": "{semantic.color.border-error}",
+        "border-hover": "{semantic.color.border-error-hover}"
+      },
+      "quiet": {
+        "bg": "{semantic.color.none}",
+        "bg-hover": "{semantic.color.surface-muted}",
+        "text": "{semantic.color.text-strong}",
+        "border": "{semantic.color.none}",
+        "border-hover": "{semantic.color.border}"
+      },
+      "focus-ring": "{semantic.color.focus-ring}",
+      "radius": "{semantic.radius.control}",
+      "height-sm": "{semantic.spacing.control-height-sm}",
+      "height-md": "{semantic.spacing.control-height-md}"
+    },
+    "feedback": {
+      "error": {
+        "text": "{semantic.color.error}",
+        "text-strong": "{semantic.color.error-strong}",
+        "border": "{semantic.color.border-error}"
+      },
+      "end": {
+        "text": "{semantic.color.text-end}",
+        "focus-ring": "{semantic.color.focus-ring}",
+        "radius": "{semantic.radius.focus}"
+      },
+      "empty": {
+        "bg": "{semantic.color.surface-overlay}",
+        "border": "{semantic.color.border}",
+        "text": "{semantic.color.text-muted}",
+        "radius": "{semantic.radius.card}"
+      }
+    }
+  }
+}

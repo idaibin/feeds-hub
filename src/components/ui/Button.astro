@@ -1,0 +1,120 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+export interface Props extends HTMLAttributes<'button'> {
+  intent?: 'primary' | 'danger' | 'quiet';
+  size?: 'sm' | 'md';
+  loading?: boolean;
+  disabled?: boolean;
+  type?: 'button' | 'submit' | 'reset';
+  class?: string;
+}
+
+const {
+  intent = 'primary',
+  size = 'sm',
+  loading = false,
+  disabled = false,
+  type = 'button',
+  class: className = '',
+  ...rest
+} = Astro.props;
+
+const isDisabled = disabled || loading;
+---
+
+<button
+  type={type}
+  disabled={isDisabled}
+  aria-busy={loading ? 'true' : undefined}
+  class:list={[
+    'ui-button',
+    `intent-${intent}`,
+    `size-${size}`,
+    { 'is-loading': loading },
+    className,
+  ]}
+  {...rest}
+>
+  <slot />
+</button>
+
+<style>
+  .ui-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    box-sizing: border-box;
+    font-family: inherit;
+    font-size: var(--typography-size-label-small);
+    font-weight: var(--typography-weight-regular);
+    line-height: var(--typography-line-height-control);
+    border-radius: var(--cmp-button-radius);
+    text-align: center;
+    white-space: nowrap;
+    user-select: none;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+  }
+
+  .ui-button.size-sm {
+    min-height: var(--cmp-button-height-sm);
+    padding-block: 4px;
+    padding-inline: 14px;
+  }
+
+  .ui-button.size-md {
+    min-height: var(--cmp-button-height-md);
+    padding-block: 8px;
+    padding-inline: 18px;
+  }
+
+  .ui-button.intent-primary {
+    color: var(--cmp-button-primary-text);
+    background-color: var(--cmp-button-primary-bg);
+    border: 1px solid var(--cmp-button-primary-border);
+  }
+
+  .ui-button.intent-primary:hover:not(:disabled) {
+    background-color: var(--cmp-button-primary-bg-hover);
+    border-color: var(--cmp-button-primary-border-hover);
+  }
+
+  .ui-button.intent-danger {
+    color: var(--cmp-button-danger-text);
+    background-color: var(--cmp-button-danger-bg);
+    border: 1px solid var(--cmp-button-danger-border);
+    padding-inline: 12px;
+  }
+
+  .ui-button.intent-danger:hover:not(:disabled) {
+    background-color: var(--cmp-button-danger-bg-hover);
+    border-color: var(--cmp-button-danger-border-hover);
+  }
+
+  .ui-button.intent-quiet {
+    color: var(--cmp-button-quiet-text);
+    background-color: var(--cmp-button-quiet-bg);
+    border: 1px solid var(--cmp-button-quiet-border);
+  }
+
+  .ui-button.intent-quiet:hover:not(:disabled) {
+    background-color: var(--cmp-button-quiet-bg-hover);
+    border-color: var(--cmp-button-quiet-border-hover);
+  }
+
+  .ui-button:focus-visible {
+    outline: 2px solid var(--cmp-button-focus-ring);
+    outline-offset: 2px;
+  }
+
+  .ui-button:disabled {
+    cursor: wait;
+    opacity: 0.65;
+  }
+
+  .ui-button.is-loading {
+    cursor: wait;
+  }
+</style>

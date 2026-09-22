@@ -1,0 +1,96 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+export interface Props extends HTMLAttributes<'div'> {
+  as?: 'div' | 'p';
+  variant?: 'error' | 'end' | 'empty';
+  role?: HTMLAttributes<'div'>['role'];
+  message?: string;
+  class?: string;
+}
+
+const {
+  as = 'div',
+  variant = 'error',
+  role = (variant === 'error' ? 'alert' : undefined) as HTMLAttributes<'div'>['role'],
+  message,
+  class: className = '',
+  ...rest
+} = Astro.props;
+---
+
+{as === 'p' ? (
+  <p
+    role={role}
+    class:list={[
+      'ui-feedback-state',
+      `variant-${variant}`,
+      className,
+    ]}
+    {...rest}
+  >
+    {message && <span class="feedback-message">{message}</span>}
+    <slot />
+  </p>
+) : (
+  <div
+    role={role}
+    class:list={[
+      'ui-feedback-state',
+      `variant-${variant}`,
+      className,
+    ]}
+    {...rest}
+  >
+    {message && <span class="feedback-message">{message}</span>}
+    <slot />
+  </div>
+)}
+
+<style>
+  .ui-feedback-state {
+    width: 100%;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-family: inherit;
+    font-size: var(--typography-size-label-small);
+    line-height: var(--typography-line-height-normal);
+  }
+
+  .ui-feedback-state.variant-error {
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    margin-top: 8px;
+    padding-inline: 4px;
+    color: var(--cmp-feedback-error-text);
+  }
+
+  .ui-feedback-state.variant-end {
+    display: block;
+    margin-top: 8px;
+    color: var(--cmp-feedback-end-text);
+    line-height: 1.5;
+  }
+
+  .ui-feedback-state.variant-end:focus-visible {
+    border-radius: var(--cmp-feedback-end-radius);
+    outline: 2px solid var(--cmp-feedback-end-focus-ring);
+    outline-offset: 2px;
+  }
+
+  .ui-feedback-state.variant-empty {
+    padding-block: 42px;
+    padding-inline: 42px;
+    background-color: var(--cmp-feedback-empty-bg);
+    border: 1px dashed var(--cmp-feedback-empty-border);
+    border-radius: var(--cmp-feedback-empty-radius);
+    color: var(--cmp-feedback-empty-text);
+  }
+
+  .feedback-message {
+    min-width: 0;
+  }
+</style>

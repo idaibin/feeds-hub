@@ -99,6 +99,19 @@ The accepted shared boundary covers the site shell, topic switcher, feed cards, 
 feedback, and detail surfaces. Product behavior remains in `docs/rules/`; this document
 owns shared visual semantics only.
 
+## Authority and Governance Boundary
+
+- **Visual Authority**: This document (`DESIGN.md`) is the single repository authority for shared visual semantics.
+- **Machine Authority**: `design-system/tokens/*.tokens.json` is the machine-readable token authority. It derives deterministically from this specification and must not create a competing second design intent.
+- **Single Direction of Dependency**:
+  `Component Tokens` → `Semantic Tokens` → `Primitive Tokens` (Physical Values).
+  - Primitive tokens contain physical color values, dimensions, radius steps, and font families.
+  - Semantic tokens alias Primitive tokens (never hardcoded literal colors).
+  - Component tokens alias Semantic tokens for stateful component interfaces (Button, FeedbackState).
+  - Authored business code (`src/**/*.astro`) only consumes Semantic tokens and repository-owned UI components.
+- **Component Ownership**: `src/components/ui/` owns all reusable interactive and feedback UI primitives. Pages and feature lists compose UI components without overriding internal geometry or token bindings.
+- **Evidence Boundary**: Runtime screenshots, browser traces, and verification logs provide execution evidence; they never back-propagate as UI contract authority.
+
 ## Colors
 
 - **Background and surfaces:** use the cool neutral background with white or muted
@@ -159,12 +172,25 @@ component border.
 - **Feed card:** contains one event, text only. Category, timestamp, title, and summary
   follow the shared type hierarchy. Hover lift must be disabled by reduced-motion rules
   or omitted where hover is unavailable.
-- **Pagination control:** uses the native button element, primary action color, a minimum
+- **Pagination control (Button):** uses the native button element, primary action color, a minimum
   32px height, visible focus, and a disabled loading state that prevents duplicate work.
-- **Pagination error:** uses `role="alert"`, the error color role, explicit Chinese copy,
+- **Pagination error (FeedbackState):** uses `role="alert"`, the error color role, explicit Chinese copy,
   and a native retry button. It is mutually exclusive with the end state.
-- **End state:** is quiet, centered metadata. It appears only after a successful response
+- **End state (FeedbackState):** is quiet, centered metadata. It appears only after a successful response
   confirms that no more content exists.
+- **Iconography:** the current text-first site has no general action-icon library. The
+  existing Header chevron is a local decorative SVG owned by its disclosure control;
+  its accessible state comes from native `details`/`summary`, not from the glyph.
+  Brand and favicon assets remain separate. Do not add Lucide or another icon package
+  until several ordinary action roles require one maintained owner.
+- **Motion:** CSS owns the current disclosure, card, and feedback transitions. Motion
+  must communicate state, remain interruptible, and stop under the repository's
+  `prefers-reduced-motion` rule. Do not introduce a JavaScript animation engine for
+  hover lift, color changes, or another isolated effect.
+- **Responsibility names:** `BaseLayout` is the site shell, `FeedList` is the
+  pagination/state composition, `FeedCard` is the event presentation, and
+  `Button`/`FeedbackState` are generic UI owners. Visible labels never rename category
+  route keys, event identity, or pagination URLs implicitly.
 
 ## Do's and Don'ts
 
@@ -177,3 +203,4 @@ component border.
 - Don't use topic accents as global primary colors or error colors.
 - Don't present request failure as the successful end of pagination.
 - Don't copy shared tokens into Feature Specs; reference this document instead.
+- Don't author raw hex/rgb/hsl literals in business templates or CSS files.

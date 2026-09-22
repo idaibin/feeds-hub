@@ -1,5 +1,7 @@
 ---
 import FeedCard from '@/components/FeedCard.astro';
+import Button from '@/components/ui/Button.astro';
+import FeedbackState from '@/components/ui/FeedbackState.astro';
 import type { Feed } from '@/domain/feed';
 
 interface Props {
@@ -29,17 +31,33 @@ const canLoadMore = hasMore ?? entries.length > pageSize;
         {initialEntries.map((entry) => <FeedCard feed={entry} />)}
       </div>
       <div class="feed-load-sentinel" data-feed-sentinel hidden={!canLoadMore} aria-hidden="true"></div>
-      <button class="feed-load-more" data-feed-load-more type="button" hidden>加载更多</button>
-      <div class="feed-error-state" data-feed-error role="alert" hidden>
-        <span>加载失败，请重试。</span>
-        <button class="feed-retry-button" data-feed-retry type="button">重试</button>
+      <div class="feed-load-more-layout" data-feed-load-more-layout hidden>
+        <Button intent="primary" size="sm" data-feed-load-more type="button" hidden>加载更多</Button>
       </div>
-      <p class="feed-end-state" data-feed-end tabindex="-1" hidden={canLoadMore}>没有更多了</p>
+      <FeedbackState variant="error" data-feed-error hidden>
+        <span>加载失败，请重试。</span>
+        <Button intent="danger" size="sm" data-feed-retry type="button">重试</Button>
+      </FeedbackState>
+      <FeedbackState variant="end" as="p" data-feed-end tabindex="-1" hidden={canLoadMore}>没有更多了</FeedbackState>
     </>
   ) : (
-    <div class="empty-state">{emptyLabel}</div>
+    <FeedbackState variant="empty">{emptyLabel}</FeedbackState>
   )}
 </section>
+
+<style>
+  .feed-load-more-layout {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    max-width: 100%;
+    margin: 8px auto 0;
+  }
+
+  .feed-load-more-layout[hidden] {
+    display: none;
+  }
+</style>
 
 <script>
   interface FeedCardPayload {
@@ -53,17 +71,22 @@ const canLoadMore = hasMore ?? entries.length > pageSize;
   }
 
   function initializeFeedLists() {
-    document.querySelectorAll('[data-feed-section]').forEach((section) => {
-      if (section instanceof HTMLElement && section.dataset.feedInitialized === 'true') return;
-      if (!(section instanceof HTMLElement)) return;
+    const sections = document.querySelectorAll('[data-feed-section]');
+
+    sections.forEach((section) => {
+      if (!(section instanceof HTMLElement) || section.dataset.feedInitialized === 'true') {
+        return;
+      }
 
       const list = section.querySelector('[data-feed-list]');
       const sentinel = section.querySelector('[data-feed-sentinel]');
+      const loadMoreLayout = section.querySelector('[data-feed-load-more-layout]');
       const loadMoreButton = section.querySelector('[data-feed-load-more]');
       const errorState = section.querySelector('[data-feed-error]');
       const retryButton = section.querySelector('[data-feed-retry]');
       const endState = section.querySelector('[data-feed-end]');
       if (!(list instanceof HTMLElement) || !(sentinel instanceof HTMLElement)) return;
+      if (!(loadMoreLayout instanceof HTMLElement)) return;
       if (!(loadMoreButton instanceof HTMLButtonElement)) return;
       if (!(errorState instanceof HTMLElement) || !(retryButton instanceof HTMLButtonElement)) return;
       if (!(endState instanceof HTMLElement)) return;
@@ -79,9 +102,14 @@ const canLoadMore = hasMore ?? entries.length > pageSize;
       let hasLoadError = false;
       const supportsIntersectionObserver = typeof window.IntersectionObserver === 'function';
 
+      const setLoadMoreVisible = (visible: boolean) => {
+        loadMoreLayout.hidden = !visible;
+        loadMoreButton.hidden = !visible;
+      };
+
       if (isComplete) {
         sentinel.hidden = true;
-        loadMoreButton.hidden = true;
+        setLoadMoreVisible(false);
         errorState.hidden = true;
         endState.hidden = false;
         return;
@@ -210,14 +238,14 @@ const canLoadMore = hasMore ?? entries.length > pageSize;
           endState.hidden = !isComplete;
           errorState.hidden = true;
           if (isComplete) {
-            loadMoreButton.hidden = true;
+            setLoadMoreVisible(false);
             observer?.disconnect();
           } else if (supportsIntersectionObserver) {
-            loadMoreButton.hidden = true;
+            setLoadMoreVisible(false);
             observer?.observe(sentinel);
           } else {
             sentinel.hidden = true;
-            loadMoreButton.hidden = false;
+            setLoadMoreVisible(true);
           }
 
           if (retrying || trigger === 'load-more') {
@@ -236,7 +264,7 @@ const canLoadMore = hasMore ?? entries.length > pageSize;
         } catch {
           hasLoadError = true;
           sentinel.hidden = true;
-          loadMoreButton.hidden = true;
+          setLoadMoreVisible(false);
           endState.hidden = true;
           errorState.hidden = false;
           observer?.unobserve(sentinel);
@@ -253,7 +281,7 @@ const canLoadMore = hasMore ?? entries.length > pageSize;
 
       if (!supportsIntersectionObserver) {
         sentinel.hidden = true;
-        loadMoreButton.hidden = false;
+        setLoadMoreVisible(true);
         return;
       }
 
