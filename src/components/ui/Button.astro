@@ -58,6 +58,10 @@ const isDisabled = disabled || loading;
     transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
   }
 
+  .ui-button[hidden] {
+    display: none;
+  }
+
   .ui-button.size-sm {
     min-height: var(--cmp-button-height-sm);
     padding-block: 4px;
