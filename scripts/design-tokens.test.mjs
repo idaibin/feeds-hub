@@ -289,3 +289,41 @@ test('FH-UI-GOV-02: token usage scanner rejects component token consumption outs
     rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('FH-UI-GOV-01: component aliases must resolve through the Semantic layer', () => {
+  for (const bg of ['{missing.color.primary}', '{semantic.color.missing}', '{semantic.color.bg', '{semantic.color.bg} {semantic.color.primary}']) {
+    assert.throws(() => resolveTokens({
+      primitiveRaw: validPrimitive,
+      semanticRaw: validSemantic,
+      componentRaw: { component: { button: { primary: { bg } } } },
+    }), /semantic token reference/i, bg);
+  }
+});
+
+test('FH-UI-GOV-01: rejects duplicate CSS names before generation', () => {
+  const cases = [
+    {
+      semanticRaw: { semantic: { color: {
+        'demo-marker': '{primitive.color.slate.50}',
+        demo: { marker: '{primitive.color.slate.900}' },
+      } } },
+      componentRaw: { component: {} },
+      error: /--color-demo-marker.*semantic\.color\.demo-marker.*semantic\.color\.demo\.marker/,
+    },
+    {
+      semanticRaw: validSemantic,
+      componentRaw: { component: {
+        'x-y': '{semantic.color.bg}', x: { y: '{semantic.color.text}' },
+      } },
+      error: /--cmp-x-y.*component\.x-y.*component\.x\.y/,
+    },
+    {
+      semanticRaw: { semantic: { 'cmp-x': '{primitive.color.slate.50}' } },
+      componentRaw: { component: { x: '{semantic.cmp-x}' } },
+      error: /--cmp-x.*semantic\.cmp-x.*component\.x/,
+    },
+  ];
+  for (const { semanticRaw, componentRaw, error } of cases) {
+    assert.throws(() => resolveTokens({ primitiveRaw: validPrimitive, semanticRaw, componentRaw }), error);
+  }
+});
